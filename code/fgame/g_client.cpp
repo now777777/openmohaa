@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 //
 #include "g_local.h"
+#include "gamecmds.h"
 #include "player.h"
 #include "playerbot.h"
 #include "playerstart.h"
@@ -893,6 +894,11 @@ const char *G_ClientConnect(int clientNum, qboolean firstTime, qboolean differen
 
     // Added in OPM
     G_BotShift(clientNum);
+
+    // Centinela: un jugador nuevo en este numero no hereda el silencio
+    if (firstTime) {
+        G_ResetClientMute(clientNum);
+    }
 
     ent = &g_entities[clientNum];
 

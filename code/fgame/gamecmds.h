@@ -55,6 +55,12 @@ qboolean G_LevelVarsCmd(gentity_t *ent);
 qboolean G_GameVarsCmd(gentity_t* ent);
 qboolean G_ScriptCmd(gentity_t* ent);
 qboolean G_ReloadMap(gentity_t* ent);
+// Centinela
+qboolean G_MuteCmd(gentity_t *ent);
+qboolean G_UnmuteCmd(gentity_t *ent);
+qboolean G_ForceTeamCmd(gentity_t *ent);
+qboolean G_IsClientMuted(int clientNum);
+void     G_ResetClientMute(int clientNum);
 qboolean G_CompileScript(gentity_t *ent);
 qboolean G_AddBotCommand(gentity_t *ent);
 qboolean G_AddBotNamedCommand(gentity_t *ent);

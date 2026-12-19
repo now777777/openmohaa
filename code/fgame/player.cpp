@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "entity.h"
 #include "consoleevent.h"
 #include "player.h"
+#include "gamecmds.h"
 #include "worldspawn.h"
 #include "weapon.h"
 #include "trigger.h"
@@ -10747,6 +10748,12 @@ void Player::EventDMMessage(Event *ev)
     }
 
     if (ev->NumArgs() <= 1) {
+        return;
+    }
+
+    if (G_IsClientMuted(edict - g_entities)) {
+        // Centinela: silenciado por un admin
+        gi.SendServerCommand(edict - g_entities, "print \"Estas silenciado por un admin.\n\"");
         return;
     }
 

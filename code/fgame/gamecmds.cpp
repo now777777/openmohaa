@@ -67,6 +67,10 @@ consolecmd_t G_ConsoleCmds[] = {
     {"script",          G_ScriptCmd,          qfalse},
     // Added in 2.0
     {"reloadmap",       G_ReloadMap,          qfalse},
+    // Centinela: comandos de administración (solo consola/RCON, nunca clientes)
+    {"mute",            G_MuteCmd,            qfalse},
+    {"unmute",          G_UnmuteCmd,          qfalse},
+    {"forceteam",       G_ForceTeamCmd,       qfalse},
     // Added in OPM
     //====
     {"compilescript",   G_CompileScript,      qfalse},
@@ -746,3 +750,117 @@ qboolean G_BotCommand(gentity_t *ent)
 }
 
 #endif
+
+//
+// Centinela: administración por RCON
+//
+static qboolean g_centinelaMuted[MAX_CLIENTS];
+
+qboolean G_IsClientMuted(int clientNum)
+{
+    return clientNum >= 0 && clientNum < MAX_CLIENTS && g_centinelaMuted[clientNum];
+}
+
+void G_ResetClientMute(int clientNum)
+{
+    if (clientNum >= 0 && clientNum < MAX_CLIENTS) {
+        g_centinelaMuted[clientNum] = qfalse;
+    }
+}
+
+static Player *G_AdminTarget(const char *arg)
+{
+    int        num;
+    gentity_t *target;
+
+    if (!arg || !*arg || arg[0] < '0' || arg[0] > '9') {
+        gi.Printf("Numero de jugador invalido: %s\n", arg ? arg : "");
+        return NULL;
+    }
+
+    num = atoi(arg);
+    if (num < 0 || num >= game.maxclients) {
+        gi.Printf("Numero de jugador fuera de rango: %d\n", num);
+        return NULL;
+    }
+
+    target = &g_entities[num];
+    if (!target->inuse || !target->client || !target->entity || !target->entity->IsSubclassOfPlayer()) {
+        gi.Printf("No hay jugador en el numero %d\n", num);
+        return NULL;
+    }
+
+    return static_cast<Player *>(target->entity);
+}
+
+static qboolean G_SetMute(gentity_t *ent, qboolean mute)
+{
+    Player *player;
+    int     num;
+
+    if (ent) {
+        return qfalse; // solo consola del servidor / RCON
+    }
+    if (gi.Argc() < 2) {
+        gi.Printf("Uso: %s <numero de jugador>\n", gi.Argv(0));
+        return qtrue;
+    }
+
+    player = G_AdminTarget(gi.Argv(1));
+    if (!player) {
+        return qtrue;
+    }
+
+    num                     = player->edict - g_entities;
+    g_centinelaMuted[num]   = mute;
+    G_PrintToAllClients(
+        va("%s %s\n", player->client->pers.netname, mute ? "fue silenciado por un admin" : "ya puede hablar"), 2
+    );
+    gi.Printf("Jugador %d %s\n", num, mute ? "silenciado" : "puede hablar");
+    return qtrue;
+}
+
+qboolean G_MuteCmd(gentity_t *ent)
+{
+    return G_SetMute(ent, qtrue);
+}
+
+qboolean G_UnmuteCmd(gentity_t *ent)
+{
+    return G_SetMute(ent, qfalse);
+}
+
+qboolean G_ForceTeamCmd(gentity_t *ent)
+{
+    Player     *player;
+    const char *team;
+    Event      *ev;
+
+    if (ent) {
+        return qfalse;
+    }
+    if (gi.Argc() < 3) {
+        gi.Printf("Uso: forceteam <numero de jugador> <allies|axis|spectator>\n");
+        return qtrue;
+    }
+
+    player = G_AdminTarget(gi.Argv(1));
+    if (!player) {
+        return qtrue;
+    }
+
+    team = gi.Argv(2);
+    if (!Q_stricmp(team, "spectator") || !Q_stricmp(team, "spec")) {
+        ev = new Event("spectator");
+    } else if (!Q_stricmp(team, "allies") || !Q_stricmp(team, "axis")) {
+        ev = new Event("join_team");
+        ev->AddString(team);
+    } else {
+        gi.Printf("Equipo invalido: %s (usa allies, axis o spectator)\n", team);
+        return qtrue;
+    }
+
+    player->ProcessEvent(ev);
+    gi.Printf("Jugador %d movido a %s\n", (int)(player->edict - g_entities), team);
+    return qtrue;
+}
