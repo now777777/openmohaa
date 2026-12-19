@@ -83,6 +83,11 @@ cvar_t *cg_huddraw_force;
 cvar_t *cg_drawsvlag;
 cvar_t *cg_crosshair;
 cvar_t *cg_crosshair_friend;
+// Centinela: nombres de compañeros
+cvar_t *cg_nametags;
+cvar_t *cg_nametags_dist;
+cvar_t *cg_nametags_alpha;
+cvar_t *cg_nametags_showdist;
 cvar_t *ui_crosshair;
 cvar_t *vm_offset_max;
 cvar_t *vm_offset_speed;
@@ -175,6 +180,10 @@ void CG_RegisterCvars(void)
     // 1.11 and below will fallback to cg_crosshair if the texture doesn't exist
     // as it doesn't have crosshair_friend texture
     cg_crosshair_friend = cgi.Cvar_Get("cg_crosshair_friend", "textures/hud/crosshair_friend", CVAR_ARCHIVE);
+    cg_nametags          = cgi.Cvar_Get("cg_nametags", "1", CVAR_ARCHIVE);
+    cg_nametags_dist     = cgi.Cvar_Get("cg_nametags_dist", "3000", CVAR_ARCHIVE);
+    cg_nametags_alpha    = cgi.Cvar_Get("cg_nametags_alpha", "0.85", CVAR_ARCHIVE);
+    cg_nametags_showdist = cgi.Cvar_Get("cg_nametags_showdist", "1", CVAR_ARCHIVE);
     ui_crosshair                  = cgi.Cvar_Get("ui_crosshair", "1", CVAR_ARCHIVE);
     vm_offset_max                 = cgi.Cvar_Get("vm_offset_max", "8.0", 0);
     vm_offset_speed               = cgi.Cvar_Get("vm_offset_speed", "8.0", 0);

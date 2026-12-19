@@ -1521,6 +1521,127 @@ void CG_DrawVote()
 
 /*
 ==============
+CG_DrawTeamNametags
+
+Centinela: dibuja el nombre (y la distancia) de cada COMPAÑERO sobre su cabeza,
+también detrás de paredes. Nunca dibuja enemigos. Solo jugadores que el servidor
+ya envía en el snapshot (no revela información que el cliente no tenga).
+==============
+*/
+static void CG_DrawTeamNametags(void)
+{
+    int    i, myTeam;
+    float  maxDist, alpha, halfW, halfH, tanX, tanY;
+    float  color[4];
+
+    if (!cg_nametags->integer || !cg.snap || cgs.gametype <= GT_FFA) {
+        return;
+    }
+
+    myTeam = cg.snap->ps.stats[STAT_TEAM];
+    if (myTeam != TEAM_ALLIES && myTeam != TEAM_AXIS) {
+        return;
+    }
+
+    maxDist = cg_nametags_dist->value;
+    alpha   = cg_nametags_alpha->value;
+    if (alpha <= 0) {
+        return;
+    }
+    if (alpha > 1) {
+        alpha = 1;
+    }
+
+    halfW = cg.refdef.width * 0.5f;
+    halfH = cg.refdef.height * 0.5f;
+    tanX  = tan(DEG2RAD(cg.refdef.fov_x * 0.5f));
+    tanY  = tan(DEG2RAD(cg.refdef.fov_y * 0.5f));
+    if (tanX <= 0 || tanY <= 0) {
+        return;
+    }
+
+    for (i = 0; i < cg.snap->numEntities; i++) {
+        const entityState_t *es = &cg.snap->entities[i];
+        centity_t           *cent;
+        vec3_t               pos, delta;
+        float                fwd, sx, sy, dist, a, w;
+        const char          *name;
+        const char          *text;
+
+        if (es->eType != ET_PLAYER || es->number == cg.snap->ps.clientNum || es->number >= MAX_CLIENTS) {
+            continue;
+        }
+        if (es->eFlags & EF_DEAD) {
+            continue;
+        }
+        // solo compañeros de equipo
+        if (!((myTeam == TEAM_ALLIES && (es->eFlags & EF_ALLIES)) || (myTeam == TEAM_AXIS && (es->eFlags & EF_AXIS)))) {
+            continue;
+        }
+
+        cent = &cg_entities[es->number];
+        VectorCopy(cent->lerpOrigin, pos);
+        pos[2] += 88.0f;
+
+        VectorSubtract(pos, cg.refdef.vieworg, delta);
+        dist = VectorLength(delta);
+        if (maxDist > 0 && dist > maxDist) {
+            continue;
+        }
+
+        fwd = DotProduct(delta, cg.refdef.viewaxis[0]);
+        if (fwd < 8.0f) {
+            continue; // detrás de la cámara
+        }
+
+        sx = cg.refdef.x + halfW - (DotProduct(delta, cg.refdef.viewaxis[1]) / fwd) * (halfW / tanX);
+        sy = cg.refdef.y + halfH - (DotProduct(delta, cg.refdef.viewaxis[2]) / fwd) * (halfH / tanY);
+        if (sx < 0 || sy < 0 || sx > cgs.glconfig.vidWidth || sy > cgs.glconfig.vidHeight) {
+            continue;
+        }
+
+        name = cg.clientinfo[es->number].name;
+        if (!name[0]) {
+            name = Info_ValueForKey(CG_ConfigString(CS_PLAYERS + es->number), "name");
+        }
+        if (cg_nametags_showdist->integer) {
+            text = va("%s  %im", name, (int)(dist * 0.0254f));
+        } else {
+            text = name;
+        }
+
+        // se desvanece muy cerca para no tapar la mira
+        a = alpha;
+        if (dist < 160.0f) {
+            a *= (dist - 64.0f) / 96.0f;
+            if (a <= 0) {
+                continue;
+            }
+        }
+
+        if (es->eFlags & EF_ALLIES) {
+            color[0] = 0.55f; color[1] = 0.75f; color[2] = 1.0f;
+        } else {
+            color[0] = 1.0f; color[1] = 0.55f; color[2] = 0.5f;
+        }
+        color[3] = a;
+
+        w = cgi.UI_FontStringWidth(cgs.media.hudDrawFont, text, -1) * cgs.uiHiResScale[0];
+        cgi.R_SetColor(color);
+        cgi.R_DrawString(
+            cgs.media.hudDrawFont,
+            text,
+            (sx - w * 0.5f) / cgs.uiHiResScale[0],
+            (sy - 14.0f * cgs.uiHiResScale[1]) / cgs.uiHiResScale[1],
+            -1,
+            cgs.uiHiResScale
+        );
+    }
+    cgi.R_SetColor(NULL);
+}
+
+/*
+==============
 CG_Draw2D
 ==============
 */
@@ -1536,6 +1657,7 @@ void CG_Draw2D(void)
     CG_DrawSpectatorView();
     CG_DrawPlayerTeam();
     CG_DrawPlayerEntInfo();
+    CG_DrawTeamNametags();
     CG_UpdateAttackerDisplay();
     CG_DrawVote();
     CG_DrawInstantMessageMenu();
