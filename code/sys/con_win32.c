@@ -313,7 +313,11 @@ void CON_Init( void )
 	qconsole_attrib = info.wAttributes;
 	qconsole_backgroundAttrib = qconsole_attrib & (BACKGROUND_BLUE|BACKGROUND_GREEN|BACKGROUND_RED|BACKGROUND_INTENSITY);
 
+#ifdef DEDICATED
 	SetConsoleTitle(CLIENT_WINDOW_TITLE " Dedicated Server Console");
+#else
+	SetConsoleTitle(CLIENT_WINDOW_TITLE " - Consola (Centinela)");
+#endif
 
 	// initialize history
 	for( i = 0; i < QCONSOLE_HISTORY; i++ )

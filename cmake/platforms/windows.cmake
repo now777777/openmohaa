@@ -54,7 +54,10 @@ set(CPACK_NSIS_EXECUTABLES_DIRECTORY .)
 # non-ioq3
 #
 
-if(CMAKE_BUILD_TYPE MATCHES Debug|RelWithDebInfo)
+# Centinela: ventana de consola externa también en Release (útil para reportar errores)
+option(CENTINELA_CONSOLE "Show the external console window on Windows" ON)
+
+if(CENTINELA_CONSOLE OR CMAKE_BUILD_TYPE MATCHES Debug|RelWithDebInfo)
     # Enable the console in debug builds
     list(REMOVE_ITEM CLIENT_PLATFORM_SOURCES ${SOURCE_DIR}/sys/con_passive.c)
     list(APPEND CLIENT_PLATFORM_SOURCES ${SOURCE_DIR}/sys/con_win32.c)
